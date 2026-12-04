@@ -379,19 +379,19 @@ static NSString * const kAdvertisedName = @"HIDPad";
 }
 
 - (void)peripheralManager:(CBPeripheralManager *)peripheral didAddService:(CBService *)service error:(NSError *)error {
-	if (error != nil) {
-		self.lastError = [NSString stringWithFormat:@"发布服务 %@ 失败: %@", service.UUID, error.localizedDescription];
-		NSLog(@"HIDEngine didAddService %@ error: %@", service.UUID, error);
-		[self pushStatus];
-		return;
-	}
-	if ([service.UUID.UUIDString isEqualToString:kWarmupServiceUUID]) {
+	NSString *uuidString = service.UUID.UUIDString;
+	if ([uuidString isEqualToString:kWarmupServiceUUID]) {
+		if (error != nil) {
+			[HIDEngine fileLog:[NSString stringWithFormat:@"warmup add failed: %@", error.localizedDescription]];
+			self.lastError = error.localizedDescription;
+			[self pushStatus];
+			return;
+		}
 		[HIDEngine fileLog:@"warmup service added"];
 		self.hidService = [self buildHIDService];
 		[self.manager addService:self.hidService];
 		return;
 	}
-	NSString *uuidString = service.UUID.UUIDString;
 	BOOL isHID = [uuidString isEqualToString:kHIDServiceUUID] || [uuidString isEqualToString:@"1812"];
 	if (isHID) {
 		if (error != nil && error.code == 8 /* uuidNotAllowed */ && !self.useShortHIDServiceUUID) {
