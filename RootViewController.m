@@ -13,6 +13,7 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
+	[HIDEngine fileLog:@"viewDidLoad"];
 	self.view.backgroundColor = [UIColor systemBackgroundColor];
 
 	self.statusLabel = [[UILabel alloc] init];

@@ -135,6 +135,19 @@ static NSString * const kAdvertisedName = @"HIDPad";
 	return instance;
 }
 
++ (void)fileLog:(NSString *)msg {
+	static FILE *fp;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{ fp = fopen("/tmp/hidpad_status.log", "a"); });
+	if (fp != NULL) {
+		time_t t = time(NULL);
+		struct tm tmv;
+		localtime_r(&t, &tmv);
+		fprintf(fp, "[%02d:%02d:%02d] %s\n", tmv.tm_hour, tmv.tm_min, tmv.tm_sec, msg.UTF8String ? msg.UTF8String : "");
+		fflush(fp);
+	}
+}
+
 - (instancetype)init {
 	if ((self = [super init])) {
 		_inputChars = [NSMutableDictionary dictionary];
@@ -150,6 +163,7 @@ static NSString * const kAdvertisedName = @"HIDPad";
 #pragma mark - Lifecycle
 
 - (void)start {
+	[HIDEngine fileLog:@"start called"];
 	if (self.manager != nil) {
 		[self pushStatus];
 		return;
@@ -347,6 +361,7 @@ static NSString * const kAdvertisedName = @"HIDPad";
 #pragma mark - CBPeripheralManagerDelegate
 
 - (void)peripheralManagerDidUpdateState:(CBPeripheralManager *)peripheral {
+	[HIDEngine fileLog:[NSString stringWithFormat:@"CB state -> %ld", (long)peripheral.state]];
 	if (peripheral.state == CBManagerStatePoweredOn) {
 		[self installServices];
 	} else {
@@ -369,6 +384,7 @@ static NSString * const kAdvertisedName = @"HIDPad";
 		self.hidService = [self buildHIDService];
 		[self.manager addService:self.hidService];
 	} else if ([service.UUID.UUIDString isEqualToString:kHIDServiceUUID]) {
+		[HIDEngine fileLog:@"HID service added, advertising"];
 		[self startAdvertisingNow];
 		[self pushStatus];
 	}
@@ -381,6 +397,7 @@ static NSString * const kAdvertisedName = @"HIDPad";
 		NSLog(@"HIDEngine startAdvertising error: %@", error);
 	} else {
 		self.advertising = YES;
+		[HIDEngine fileLog:@"advertising started"];
 	}
 	[self pushStatus];
 }
@@ -483,6 +500,8 @@ didUnsubscribeFromCharacteristic:(CBCharacteristic *)characteristic {
 }
 
 - (void)pushStatus {
+	[HIDEngine fileLog:[NSString stringWithFormat:@"pushStatus adv=%d hosts=%lu manager=%@", (int)self.advertising,
+		(unsigned long)self.subscriptions.count, self.manager.state]];
 	NSString *state;
 	switch (self.manager.state) {
 		case CBManagerStateUnknown: state = @"未知"; break;

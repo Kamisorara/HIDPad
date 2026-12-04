@@ -28,6 +28,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (instancetype)shared;
 
+/// append a line to /tmp/hidpad_status.log (headless debug visibility)
++ (void)fileLog:(NSString *)msg;
+
 /// Bring up CoreBluetooth, publish the HID service and start advertising.
 - (void)start;
 
