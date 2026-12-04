@@ -326,7 +326,7 @@ static NSString * const kAdvertisedName = @"HIDPad";
 	NSMutableArray<CBCentral *> *recips = [NSMutableArray array];
 	for (NSUUID *uuid in self.subscriptions) {
 		NSMutableSet<CBUUID *> *chars = self.subscriptions[uuid];
-		if ([chars containsObject:charOfInterest.uuid]) {
+		if ([chars containsObject:charOfInterest.UUID]) {
 			CBCentral *central = self.centrals[uuid];
 			if (central != nil) [recips addObject:central];
 		}
@@ -364,15 +364,15 @@ static NSString * const kAdvertisedName = @"HIDPad";
 
 - (void)peripheralManager:(CBPeripheralManager *)peripheral didAddService:(CBService *)service error:(NSError *)error {
 	if (error != nil) {
-		self.lastError = [NSString stringWithFormat:@"发布服务 %@ 失败: %@", service.uuid, error.localizedDescription];
-		NSLog(@"HIDEngine didAddService %@ error: %@", service.uuid, error);
+		self.lastError = [NSString stringWithFormat:@"发布服务 %@ 失败: %@", service.UUID, error.localizedDescription];
+		NSLog(@"HIDEngine didAddService %@ error: %@", service.UUID, error);
 		[self pushStatus];
 		return;
 	}
-	if ([service.uuid.UUIDString isEqualToString:kWarmupServiceUUID]) {
+	if ([service.UUID.UUIDString isEqualToString:kWarmupServiceUUID]) {
 		self.hidService = [self buildHIDService];
 		[self.manager addService:self.hidService];
-	} else if ([service.uuid.UUIDString isEqualToString:kHIDServiceUUID]) {
+	} else if ([service.UUID.UUIDString isEqualToString:kHIDServiceUUID]) {
 		[self startAdvertisingNow];
 		[self pushStatus];
 	}
@@ -397,8 +397,8 @@ static NSString * const kAdvertisedName = @"HIDPad";
 		set = [NSMutableSet set];
 		self.subscriptions[central.identifier] = set;
 	}
-	[set addObject:characteristic.uuid];
-	NSLog(@"HIDEngine subscribe %@ -> %@", central.identifier, characteristic.uuid);
+	[set addObject:characteristic.UUID];
+	NSLog(@"HIDEngine subscribe %@ -> %@", central.identifier, characteristic.UUID);
 
 	/* Answer a fresh subscription immediately with the cached baseline,
 	 * otherwise some hosts stall waiting for the first input report. */
@@ -415,13 +415,13 @@ static NSString * const kAdvertisedName = @"HIDPad";
 didUnsubscribeFromCharacteristic:(CBCharacteristic *)characteristic {
 	NSMutableSet<CBUUID *> *set = self.subscriptions[central.identifier];
 	if (set != nil) {
-		[set removeObject:characteristic.uuid];
+		[set removeObject:characteristic.UUID];
 		if (set.count == 0) {
 			[self.subscriptions removeObjectForKey:central.identifier];
 			[self.centrals removeObjectForKey:central.identifier];
 		}
 	}
-	NSLog(@"HIDEngine unsubscribe %@ <- %@", central.identifier, characteristic.uuid);
+	NSLog(@"HIDEngine unsubscribe %@ <- %@", central.identifier, characteristic.UUID);
 	[self pushStatus];
 }
 
@@ -445,12 +445,12 @@ didUnsubscribeFromCharacteristic:(CBCharacteristic *)characteristic {
 		[peripheral respondToRequest:request withResult:CBATTErrorInvalidOffset];
 		return;
 	}
-	request.value = [value subdataFromIndex:request.offset];
+	request.value = [value subdataWithRange:NSMakeRange(request.offset, value.length - request.offset)];
 	[peripheral respondToRequest:request withResult:CBATTErrorSuccess];
 }
 
 - (NSData *)readValueForRequest:(CBATTRequest *)request {
-	CBUUID *uuid = request.characteristic.uuid;
+	CBUUID *uuid = request.characteristic.UUID;
 	if ([uuid.UUIDString isEqualToString:kReportUUID]) {
 		NSNumber *rid = [self reportIDForCharacteristic:(CBMutableCharacteristic *)request.characteristic];
 		NSData *cached = self.cachedReports[rid];
@@ -467,7 +467,7 @@ didUnsubscribeFromCharacteristic:(CBCharacteristic *)characteristic {
 - (void)peripheralManager:(CBPeripheralManager *)peripheral didReceiveWriteRequests:(NSArray<CBATTRequest *> *)requests {
 	for (CBATTRequest *request in requests) {
 		/* LED output reports are accepted and ignored (PoC) */
-		NSLog(@"HIDEngine write %@ len=%lu", request.characteristic.uuid, (unsigned long)request.value.length);
+		NSLog(@"HIDEngine write %@ len=%lu", request.characteristic.UUID, (unsigned long)request.value.length);
 	}
 	if (requests.count > 0) {
 		[peripheral respondToRequest:requests[0] withResult:CBATTErrorSuccess];
@@ -478,7 +478,7 @@ didUnsubscribeFromCharacteristic:(CBCharacteristic *)characteristic {
 
 - (NSNumber *)reportIDForCharacteristic:(CBMutableCharacteristic *)ch {
 	for (CBMutableDescriptor *d in ch.descriptors) {
-		if ([d.uuid.UUIDString isEqualToString:kReportReferenceUUID] && [d.value isKindOfClass:[NSData class]]) {
+		if ([d.UUID.UUIDString isEqualToString:kReportReferenceUUID] && [d.value isKindOfClass:[NSData class]]) {
 			NSData *v = (NSData *)d.value;
 			if (v.length >= 2) return @(((const uint8_t *)v.bytes)[0]);
 		}

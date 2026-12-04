@@ -9,7 +9,7 @@ static const NSTimeInterval kTapMaxDuration = 0.30;
 static const CGFloat kTapMaxDistance  = 12.0;
 
 static NSValue *KeyForTouch(UITouch *touch) {
-	return [NSValue valueWithNonRetainedObject:touch];
+	return [NSValue valueWithPointer:(__bridge const void *)(touch)];
 }
 
 static CGFloat Distance(CGPoint a, CGPoint b) {
