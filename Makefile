@@ -1,6 +1,8 @@
 TARGET := iphone:clang:latest:13.0
 ARCHS := arm64
 
+include $(THEOS)/makefiles/common.mk
+
 APPLICATION_NAME = HIDPad
 
 HIDPad_FILES = main.m HIDPadApplication.m HIDEngine.m TrackpadView.m RootViewController.m
