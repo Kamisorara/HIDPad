@@ -1,4 +1,5 @@
 #import "HIDPadApplication.h"
+#import "HIDEngine.h"
 #import "RootViewController.h"
 
 @implementation HIDPadApplication

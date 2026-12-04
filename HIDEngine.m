@@ -500,8 +500,8 @@ didUnsubscribeFromCharacteristic:(CBCharacteristic *)characteristic {
 }
 
 - (void)pushStatus {
-	[HIDEngine fileLog:[NSString stringWithFormat:@"pushStatus adv=%d hosts=%lu manager=%@", (int)self.advertising,
-		(unsigned long)self.subscriptions.count, self.manager.state]];
+	[HIDEngine fileLog:[NSString stringWithFormat:@"pushStatus adv=%d hosts=%lu manager=%ld", (int)self.advertising,
+		(unsigned long)self.subscriptions.count, (long)self.manager.state]];
 	NSString *state;
 	switch (self.manager.state) {
 		case CBManagerStateUnknown: state = @"未知"; break;
