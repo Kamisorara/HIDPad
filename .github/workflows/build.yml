@@ -37,8 +37,21 @@ jobs:
           cp -R "$app" Payload/HIDPad.app
           zip -qry out/HIDPad.ipa Payload
 
+          tool=$(find . -type f -name 'hidtoold' -path './.theos/*' | head -n1)
+          if [ -n "$tool" ]; then
+            LDID="$HOME/theos/bin/ldid"
+            [ -x "$LDID" ] || LDID=ldid
+            cp "$tool" out/hidtoold
+            "$LDID" -S out/hidtoold && echo TOOL_SIGNED
+          else
+            echo "no hidtoold binary found" >&2
+            exit 1
+          fi
+
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: HIDPad-ipa
-          path: out/HIDPad.ipa
+          path: |
+            out/HIDPad.ipa
+            out/hidtoold

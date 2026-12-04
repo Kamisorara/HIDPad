@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>HIDPad</string>
+	<key>CFBundleExecutable</key>
+	<string>HIDPad</string>
+	<key>CFBundleIconFile</key>
+	<string>icon.png</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.kamisorara.hidpad</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>HIDPad</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>MinimumOSVersion</key>
+	<string>13.0</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>HIDPad 需要蓝牙，以便把这台设备作为键盘/鼠标/触控板提供给其他设备配对使用。</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>HIDPad 需要蓝牙，以便把这台设备作为键盘/鼠标/触控板提供给其他设备配对使用。</string>
+	<key>UISupportedDeviceFamilies</key>
+	<array>
+		<integer>1</integer>
+		<integer>2</integer>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-peripheral</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.kamisorara.hidpad</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>hidpad</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>
