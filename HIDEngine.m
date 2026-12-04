@@ -124,6 +124,10 @@ static NSString * const kAdvertisedName = @"HIDPad";
 @property (nonatomic, strong) NSArray *pendingUpdate; /* @[NSData, CBMutableCharacteristic] */
 @property (nonatomic, assign) BOOL advertising;
 @property (nonatomic, copy) NSString *lastError;
+/* iOS version difference: on iOS 13 the HID service must be added with the
+ * SHORT form "1812" (the system check rejects the long form); on iOS 14+ it
+ * is the other way round. We try long first, then fall back to short. */
+@property (nonatomic, assign) BOOL useShortHIDServiceUUID;
 @end
 
 @implementation HIDEngine
@@ -182,7 +186,8 @@ static NSString * const kAdvertisedName = @"HIDPad";
 }
 
 - (CBMutableService *)buildHIDService {
-	CBMutableService *service = [[CBMutableService alloc] initWithType:[CBUUID UUIDWithString:kHIDServiceUUID] primary:YES];
+	NSString *svcUUID = self.useShortHIDServiceUUID ? @"1812" : kHIDServiceUUID;
+	CBMutableService *service = [[CBMutableService alloc] initWithType:[CBUUID UUIDWithString:svcUUID] primary:YES];
 
 	self.controlPointChar = [[CBMutableCharacteristic alloc] initWithType:[CBUUID UUIDWithString:kControlPointUUID]
 		properties:CBCharacteristicPropertyRead
@@ -381,10 +386,28 @@ static NSString * const kAdvertisedName = @"HIDPad";
 		return;
 	}
 	if ([service.UUID.UUIDString isEqualToString:kWarmupServiceUUID]) {
+		[HIDEngine fileLog:@"warmup service added"];
 		self.hidService = [self buildHIDService];
 		[self.manager addService:self.hidService];
-	} else if ([service.UUID.UUIDString isEqualToString:kHIDServiceUUID]) {
-		[HIDEngine fileLog:@"HID service added, advertising"];
+		return;
+	}
+	NSString *uuidString = service.UUID.UUIDString;
+	BOOL isHID = [uuidString isEqualToString:kHIDServiceUUID] || [uuidString isEqualToString:@"1812"];
+	if (isHID) {
+		if (error != nil && error.code == 8 /* uuidNotAllowed */ && !self.useShortHIDServiceUUID) {
+			[HIDEngine fileLog:@"HID add rejected (long form), retrying with short form"];
+			self.useShortHIDServiceUUID = YES;
+			self.hidService = [self buildHIDService];
+			[self.manager addService:self.hidService];
+			return;
+		}
+		if (error != nil) {
+			[HIDEngine fileLog:[NSString stringWithFormat:@"HID add failed again: %@", error.localizedDescription]];
+			self.lastError = [NSString stringWithFormat:@"发布 HID 服务失败: %@", error.localizedDescription];
+			[self pushStatus];
+			return;
+		}
+		[HIDEngine fileLog:[NSString stringWithFormat:@"HID service added (uuid=%@), advertising", uuidString]];
 		[self startAdvertisingNow];
 		[self pushStatus];
 	}
