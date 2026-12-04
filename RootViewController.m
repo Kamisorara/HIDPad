@@ -45,6 +45,9 @@
 			[weakSelf applyStatus:info];
 		});
 	};
+
+	/* auto-start: this is a dedicated tool, begin advertising right away */
+	[[HIDEngine shared] start];
 }
 
 - (void)viewDidLayoutSubviews {
