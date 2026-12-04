@@ -39,10 +39,9 @@ jobs:
 
           tool=$(find . -type f -name 'hidtoold' -path './.theos/*' | head -n1)
           if [ -n "$tool" ]; then
-            LDID="$HOME/theos/bin/ldid"
-            [ -x "$LDID" ] || LDID=ldid
+            # unsigned here; the device fake-signs with ldid before running
             cp "$tool" out/hidtoold
-            "$LDID" -S out/hidtoold && echo TOOL_SIGNED
+            echo TOOL_COPIED
           else
             echo "no hidtoold binary found" >&2
             exit 1
