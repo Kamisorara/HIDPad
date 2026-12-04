@@ -31,5 +31,20 @@
 		<integer>1</integer>
 		<integer>2</integer>
 	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-peripheral</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.kamisorara.hidpad</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>hidpad</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

@@ -40,6 +40,7 @@
 
 	__weak typeof(self) weakSelf = self;
 	[HIDEngine shared].statusChanged = ^(NSDictionary *info) {
+		NSLog(@"HIDPad status: %@", info);
 		dispatch_async(dispatch_get_main_queue(), ^{
 			[weakSelf applyStatus:info];
 		});
