@@ -22,9 +22,9 @@ jobs:
 
       - name: Package IPA
         run: |
-          app=$(find . -maxdepth 2 -type d -name 'HIDPad.app' ! -path './refs/*' | head -n1)
+          app=$(find . -type d -path './.theos/obj/*/HIDPad.app' | head -n1)
           if [ -z "$app" ]; then
-            app=$(find . -type d -name 'HIDPad.app' ! -path './refs/*' ! -path './.theos/*' | head -n1)
+            app=$(find . -type d -name 'HIDPad.app' ! -path './refs/*' | head -n1)
           fi
           if [ -z "$app" ]; then
             echo "no HIDPad.app produced" >&2
