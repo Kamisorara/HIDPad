@@ -1,0 +1,44 @@
+name: Build HIDPad
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install theos
+        run: |
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+
+      - name: Build
+        run: |
+          export THEOS="$HOME/theos"
+          make -j"$(nproc)"
+
+      - name: Package IPA
+        run: |
+          app=$(find . -maxdepth 2 -type d -name 'HIDPad.app' ! -path './refs/*' | head -n1)
+          if [ -z "$app" ]; then
+            app=$(find . -type d -name 'HIDPad.app' ! -path './refs/*' ! -path './.theos/*' | head -n1)
+          fi
+          if [ -z "$app" ]; then
+            echo "no HIDPad.app produced" >&2
+            find . -name '*.app' -maxdepth 4 >&2
+            exit 1
+          fi
+          echo "packaging $app"
+          rm -rf Payload out
+          mkdir -p Payload out
+          cp -R "$app" Payload/HIDPad.app
+          zip -qry out/HIDPad.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: HIDPad-ipa
+          path: out/HIDPad.ipa
