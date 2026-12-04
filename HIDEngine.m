@@ -234,7 +234,7 @@ static NSString * const kAdvertisedName = @"HIDPad";
 	[self.manager startAdvertising:@{
 		CBAdvertisementDataLocalNameKey: kAdvertisedName,
 		/* short form here: 128-bit would blow the 31-byte legacy packet */
-		CBAdvertisementDataDataServiceUUIDsKey: @[ [CBUUID UUIDWithString:@"1812"] ]
+		CBAdvertisementDataServiceUUIDsKey: @[ [CBUUID UUIDWithString:@"1812"] ]
 	}];
 }
 
@@ -284,21 +284,17 @@ static NSString * const kAdvertisedName = @"HIDPad";
 }
 
 - (void)typeString:(NSString *)string {
-	NSUInteger len = string.length;
-	if (len == 0) return;
+	[self typeNextInString:string index:0];
+}
+
+- (void)typeNextInString:(NSString *)string index:(NSUInteger)idx {
+	if (idx >= string.length) return;
+	uint8_t kc = [HIDEngine keycodeForCharacter:[string characterAtIndex:idx]];
+	if (kc != 0) [self pressKeycode:kc];
 	__weak typeof(self) weakSelf = self;
-	__block NSUInteger idx = 0;
-	__block void (^typingBlock)(void);
-	typingBlock = ^{
-		if (weakSelf == nil || idx >= len) return;
-		uint8_t kc = [HIDEngine keycodeForCharacter:[string characterAtIndex:idx]];
-		if (kc != 0) [weakSelf pressKeycode:kc];
-		idx++;
-		if (idx < len) {
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.09 * NSEC_PER_SEC)), dispatch_get_main_queue(), typingBlock);
-		}
-	};
-	typingBlock();
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.09 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+		[weakSelf typeNextInString:string index:idx + 1];
+	});
 }
 
 + (uint8_t)keycodeForCharacter:(unichar)c {
