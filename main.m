@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
 #import "HIDEngine.h"
+#import "HIDPadApplication.h"
 
 __attribute__((constructor))
 static void hidpad_constructor(void) {
