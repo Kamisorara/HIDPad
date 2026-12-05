@@ -4,6 +4,10 @@
 
 @implementation HIDPadApplication
 
++ (void)load {
+	[HIDEngine fileLog:@"HIDPadApplication +load"];
+}
+
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
 	[HIDEngine fileLog:@"application didFinishLaunching"];
 	self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];

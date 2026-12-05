@@ -15,42 +15,50 @@ jobs:
         run: |
           bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
 
-      - name: Build
+      - name: Build (default SDK)
         run: |
           export THEOS="$HOME/theos"
           make -j"$(nproc)"
+          app=$(find . -type d -path './.theos/obj/*/HIDPad.app' | head -n1)
+          rm -rf build_def && mkdir -p build_def
+          cp -R "$app" build_def/HIDPad.app
+          tool=$(find . -type f -name 'hidtoold' -path './.theos/*' | head -n1)
+          mkdir -p out
+          cp "$tool" out/hidtoold
+
+      - name: Build (iOS 14 SDK variant)
+        run: |
+          export THEOS="$HOME/theos"
+          sdk=$(ls "$THEOS/sdks" 2>/dev/null | grep -E '^iPhoneOS14' | sort | tail -1 || true)
+          if [ -z "$sdk" ]; then
+            echo "no iOS 14 SDK in theos-sdks; listing available:"; ls "$THEOS/sdks"; exit 0
+          fi
+          ver=${sdk#iPhoneOS}; ver=${ver%.sdk}
+          echo "building variant with SDK $ver"
+          make clean
+          make -j"$(nproc)" TARGET="iphone:clang:$ver:13.0"
+          app=$(find . -type d -path './.theos/obj/*/HIDPad.app' | head -n1)
+          rm -rf build14 && mkdir -p build14
+          cp -R "$app" build14/HIDPad.app
 
       - name: Package IPA
         run: |
-          app=$(find . -type d -path './.theos/obj/*/HIDPad.app' | head -n1)
-          if [ -z "$app" ]; then
-            app=$(find . -type d -name 'HIDPad.app' ! -path './refs/*' | head -n1)
-          fi
-          if [ -z "$app" ]; then
-            echo "no HIDPad.app produced" >&2
-            find . -name '*.app' -maxdepth 4 >&2
-            exit 1
-          fi
-          echo "packaging $app"
           rm -rf Payload out
           mkdir -p Payload out
-          cp -R "$app" Payload/HIDPad.app
+          cp -R build_def/HIDPad.app Payload/HIDPad.app
           zip -qry out/HIDPad.ipa Payload
-
-          tool=$(find . -type f -name 'hidtoold' -path './.theos/*' | head -n1)
-          if [ -n "$tool" ]; then
-            # unsigned here; the device fake-signs with ldid before running
-            cp "$tool" out/hidtoold
-            echo TOOL_COPIED
-          else
-            echo "no hidtoold binary found" >&2
-            exit 1
+          if [ -d build14 ]; then
+            rm -rf Payload && mkdir -p Payload
+            cp -R build14/HIDPad.app Payload/HIDPad.app
+            zip -qry out/HIDPad-sdk14.ipa Payload
           fi
+          ls -l out/
 
-      - name: Upload IPA
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: HIDPad-ipa
           path: |
             out/HIDPad.ipa
             out/hidtoold
+            out/HIDPad-sdk14.ipa

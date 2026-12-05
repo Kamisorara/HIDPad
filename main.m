@@ -1,8 +1,16 @@
 #import <UIKit/UIKit.h>
-#import "HIDPadApplication.h"
+#import "HIDEngine.h"
+
+__attribute__((constructor))
+static void hidpad_constructor(void) {
+	[HIDEngine fileLog:@"dyld constructor ran"];
+}
 
 int main(int argc, char *argv[], char *envp[]) {
+	[HIDEngine fileLog:@"main entered, calling UIApplicationMain"];
 	@autoreleasepool {
-		return UIApplicationMain(argc, argv, nil, NSStringFromClass([HIDPadApplication class]));
+		int ret = UIApplicationMain(argc, argv, nil, NSStringFromClass([HIDPadApplication class]));
+		[HIDEngine fileLog:@"UIApplicationMain returned (unexpected)"];
+		return ret;
 	}
 }
