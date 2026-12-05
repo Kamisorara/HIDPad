@@ -29,8 +29,7 @@ async def main():
         return
 
     pin = read_pin()
-    # NONE = declare NoInputNoOutput -> Just Works ceremony, no user confirmation on iOS
-    kinds = DevicePairingKinds.NONE
+    kinds = DevicePairingKinds.CONFIRM_ONLY
     print(f"pairing kinds: {kinds}")
 
     def handler(sender, args):
