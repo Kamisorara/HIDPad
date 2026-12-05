@@ -2,9 +2,13 @@
 #import <CoreBluetooth/CoreBluetooth.h>
 #import "HIDEngine.h"
 
+@class ProbeDelegate;
+
 static CBPeripheralManager *probeManager = nil;
 static NSMutableArray<CBMutableService *> *probeQueue = nil;
 static NSMutableArray<NSString *> *probeNames = nil;
+/* CBPeripheralManager holds its delegate weakly — keep it alive here */
+static ProbeDelegate *probeDelegate = nil;
 
 static void addNextProbe(void) {
 	if (probeQueue.count == 0) {
@@ -56,7 +60,8 @@ int main(int argc, char *argv[], char *envp[]) {
 		if (probe) {
 			probeQueue = [NSMutableArray array];
 			probeNames = [NSMutableArray array];
-			probeManager = [[CBPeripheralManager alloc] initWithDelegate:[[ProbeDelegate alloc] init]
+			probeDelegate = [[ProbeDelegate alloc] init];
+			probeManager = [[CBPeripheralManager alloc] initWithDelegate:probeDelegate
 				queue:nil
 				options:@{ CBPeripheralManagerOptionShowPowerAlertKey: @NO }];
 
