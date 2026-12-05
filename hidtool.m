@@ -8,24 +8,40 @@ static NSMutableArray<NSString *> *probeNames = nil;
 
 static void addNextProbe(void) {
 	if (probeQueue.count == 0) {
-		[HIDEngine fileLog:@"probe: queue exhausted"];
+		[HIDEngine fileLog:@"probe: queue exhausted, all services tested"];
 		return;
 	}
 	CBMutableService *svc = probeQueue.firstObject;
-	[probeQueue removeObjectAtIndex:0];
+	NSString *name = probeNames.firstObject;
+	[HIDEngine fileLog:[NSString stringWithFormat:@"probe: adding [%@]", name]];
 	[probeManager addService:svc];
 }
 
-static void probeDidAdd(CBPeripheralManager *pm, CBService *service, NSError *error) {
-	NSString *verdict = error ? [NSString stringWithFormat:@"REJECTED (%@)", error.localizedDescription] : @"ACCEPTED";
-	[HIDEngine fileLog:[NSString stringWithFormat:@"probe [%@] -> %@", probeNames.firstObject, verdict]];
+@interface ProbeDelegate : NSObject <CBPeripheralManagerDelegate>
+@end
+
+@implementation ProbeDelegate
+- (void)peripheralManagerDidUpdateState:(CBPeripheralManager *)peripheral {
+	[HIDEngine fileLog:[NSString stringWithFormat:@"probe: CB state -> %ld", (long)peripheral.state]];
+	if (peripheral.state == CBManagerStatePoweredOn) {
+		addNextProbe();
+	}
+}
+
+- (void)peripheralManager:(CBPeripheralManager *)peripheral didAddService:(CBService *)service error:(NSError *)error {
+	NSString *verdict = error
+		? [NSString stringWithFormat:@"REJECTED (code=%ld %@)", (long)error.code, error.localizedDescription]
+		: @"ACCEPTED";
+	NSString *name = probeNames.firstObject ?: @"?";
+	[HIDEngine fileLog:[NSString stringWithFormat:@"probe [%@] -> %@", name, verdict]];
 	if (probeNames.count > 0) [probeNames removeObjectAtIndex:0];
 	addNextProbe();
 }
+@end
 
 /*
  * hidtoold — headless HID advertising daemon (no UIApplication).
- * HIDPAD_PROBE=1 switches it into UUID blocklist probing mode.
+ * HIDPAD_PROBE=1 (or argv "probe") switches it into UUID blocklist probing mode.
  */
 int main(int argc, char *argv[], char *envp[]) {
 	@autoreleasepool {
@@ -36,10 +52,13 @@ int main(int argc, char *argv[], char *envp[]) {
 		}
 		[HIDEngine fileLog:@"hidtoold starting"];
 
-		if (getenv("HIDPAD_PROBE") != NULL) {
+		BOOL probe = (getenv("HIDPAD_PROBE") != NULL) || (argc > 1 && strcmp(argv[1], "probe") == 0);
+		if (probe) {
 			probeQueue = [NSMutableArray array];
 			probeNames = [NSMutableArray array];
-			probeManager = [[CBPeripheralManager alloc] initWithDelegate:nil queue:nil];
+			probeManager = [[CBPeripheralManager alloc] initWithDelegate:[[ProbeDelegate alloc] init]
+				queue:nil
+				options:@{ CBPeripheralManagerOptionShowPowerAlertKey: @NO }];
 
 			NSString *shortServices[] = { @"FFA1", @"180D", @"180F", @"180A", @"1812", @"1801", @"1805" };
 			NSString *longServices[] = { @"0000FFA2-0000-1000-8000-00805F9B34FB",
@@ -61,15 +80,7 @@ int main(int argc, char *argv[], char *envp[]) {
 				[probeNames addObject:[NSString stringWithFormat:@"%@(long)", longServices[i]]];
 			}
 
-			/* wait for poweredOn, then drain the queue */
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-				addNextProbe();
-			});
-
-			/* drive didAdd via a tiny observer: CB delegate needs an object —
-			   reuse a lightweight delegate shim through HIDEngine? simpler: poll
-			   the manager state and add serially on timer since we cannot receive
-			   callbacks without a delegate object; so use a delegate class below. */
+			[HIDEngine fileLog:@"probe mode armed, waiting for CB poweredOn"];
 			dispatch_main();
 		}
 

@@ -6,3 +6,5 @@ Payload/
 out/
 *.ipa
 .DS_Store
+
+artifact/
