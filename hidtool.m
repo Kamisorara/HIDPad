@@ -18,7 +18,14 @@ static void addNextProbe(void) {
 	CBMutableService *svc = probeQueue.firstObject;
 	NSString *name = probeNames.firstObject;
 	[HIDEngine fileLog:[NSString stringWithFormat:@"probe: adding [%@]", name]];
-	[probeManager addService:svc];
+	@try {
+		[probeManager addService:svc];
+	} @catch (NSException *e) {
+		[HIDEngine fileLog:[NSString stringWithFormat:@"probe [%@] -> THREW (%@)", name, e.reason]];
+		if (probeQueue.count > 0) [probeQueue removeObjectAtIndex:0];
+		if (probeNames.count > 0) [probeNames removeObjectAtIndex:0];
+		addNextProbe();
+	}
 }
 
 @interface ProbeDelegate : NSObject <CBPeripheralManagerDelegate>
@@ -37,8 +44,10 @@ static void addNextProbe(void) {
 		? [NSString stringWithFormat:@"REJECTED (code=%ld %@)", (long)error.code, error.localizedDescription]
 		: @"ACCEPTED";
 	NSString *name = probeNames.firstObject ?: @"?";
-	[HIDEngine fileLog:[NSString stringWithFormat:@"probe [%@] -> %@", name, verdict]];
+	NSString *uuid = service.UUID.UUIDString;
+	[HIDEngine fileLog:[NSString stringWithFormat:@"probe [%@] uuid=%@ -> %@", name, uuid, verdict]];
 	if (probeNames.count > 0) [probeNames removeObjectAtIndex:0];
+	if (probeQueue.count > 0) [probeQueue removeObjectAtIndex:0];
 	addNextProbe();
 }
 @end
