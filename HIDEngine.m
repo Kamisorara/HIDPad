@@ -124,6 +124,7 @@ static NSString * const kAdvertisedName = @"HIDPad";
 @property (nonatomic, strong) NSArray *pendingUpdate; /* @[NSData, CBMutableCharacteristic] */
 @property (nonatomic, assign) BOOL advertising;
 @property (nonatomic, copy) NSString *lastError;
+@property (nonatomic, strong) dispatch_queue_t cbQueue; /* all CB work happens here */
 /* iOS version difference: on iOS 13 the HID service must be added with the
  * SHORT form "1812" (the system check rejects the long form); on iOS 14+ it
  * is the other way round. We try long first, then fall back to short. */
@@ -160,6 +161,7 @@ static NSString * const kAdvertisedName = @"HIDPad";
 		_subscriptions = [NSMutableDictionary dictionary];
 		_cachedReports = [NSMutableDictionary dictionary];
 		_readyToSend = YES;
+		_cbQueue = dispatch_queue_create("com.kamisorara.hidpad.cb", DISPATCH_QUEUE_SERIAL);
 	}
 	return self;
 }
@@ -173,8 +175,15 @@ static NSString * const kAdvertisedName = @"HIDPad";
 		return;
 	}
 	self.lastError = nil;
-	self.manager = [[CBPeripheralManager alloc] initWithDelegate:self queue:nil
-		options:@{ CBPeripheralManagerOptionShowPowerAlertKey: @YES }];
+	/* Run the manager on a dedicated background queue so a pending Bluetooth
+	 * permission prompt can never block the UI main thread (iOS 13 mobile apps
+	 * would otherwise deadlock at init -> black screen). */
+	dispatch_async(self.cbQueue, ^{
+		HIDEngine *engine = self;
+		if (engine == nil || engine.manager != nil) return;
+		engine.manager = [[CBPeripheralManager alloc] initWithDelegate:engine queue:engine.cbQueue
+			options:@{ CBPeripheralManagerOptionShowPowerAlertKey: @YES }];
+	});
 }
 
 - (void)installServices {
@@ -327,12 +336,14 @@ static NSString * const kAdvertisedName = @"HIDPad";
 }
 
 - (void)sendInputReportID:(uint8_t)rid bytes:(const uint8_t *)bytes length:(NSUInteger)length {
-	if (self.manager == nil || self.manager.state != CBManagerStatePoweredOn) return;
 	NSData *data = [NSData dataWithBytes:bytes length:length];
-	self.cachedReports[@(rid)] = data;
-	CBMutableCharacteristic *ch = self.inputChars[@(rid)];
-	if (ch == nil) return;
-	[self notifyValue:data forChar:ch];
+	dispatch_async(self.cbQueue, ^{
+		if (self.manager == nil || self.manager.state != CBManagerStatePoweredOn) return;
+		self.cachedReports[@(rid)] = data;
+		CBMutableCharacteristic *ch = self.inputChars[@(rid)];
+		if (ch == nil) return;
+		[self notifyValue:data forChar:ch];
+	});
 }
 
 #pragma mark - Notification plumbing

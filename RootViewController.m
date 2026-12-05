@@ -47,8 +47,11 @@
 		});
 	};
 
-	/* auto-start: this is a dedicated tool, begin advertising right away */
-	[[HIDEngine shared] start];
+	/* auto-start: dedicated tool — begin advertising right after first frame.
+	 * Deferred so the UI draws before CoreBluetooth initializes. */
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+		[[HIDEngine shared] start];
+	});
 }
 
 - (void)viewDidLayoutSubviews {

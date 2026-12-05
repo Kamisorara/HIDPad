@@ -44,6 +44,15 @@ async def main():
         else:
             print("[handler] accepting")
             args.accept()
+        if args.pin:
+            import ctypes
+            import threading
+            threading.Thread(
+                target=lambda: ctypes.windll.user32.MessageBoxW(
+                    0, f"配对码：{args.pin}\n\n请在手机上确认这个数字相同并点「配对」",
+                    "HIDPad 配对", 0x40000),
+                daemon=True,
+            ).start()
 
     custom = di.pairing.custom
     token = custom.add_pairing_requested(handler)
