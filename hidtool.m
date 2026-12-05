@@ -105,19 +105,22 @@ int main(int argc, char *argv[], char *envp[]) {
 		if (argc > 1 && strcmp(argv[1], "test") == 0) {
 			HIDEngine *engine = [HIDEngine shared];
 			__block BOOL fired = NO;
+			__weak HIDEngine *weakEngine = engine;
 			engine.statusChanged = ^(NSDictionary *info) {
 				[HIDEngine fileLog:[NSString stringWithFormat:@"status: %@", info]];
+				HIDEngine *strongEngine = weakEngine;
+				if (strongEngine == nil) return;
 				if (!fired && [info[@"hosts"] integerValue] >= 1) {
 					fired = YES;
 					dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
 						[HIDEngine fileLog:@"TEST: sending input demo (mouse move + hello + volume up)"];
 						for (int i = 0; i < 25; i++) {
-							[engine sendMouseButtons:0 dx:(i % 2 ? 12 : 8) dy:(i < 13 ? -6 : 6) wheel:0];
+							[strongEngine sendMouseButtons:0 dx:(i % 2 ? 12 : 8) dy:(i < 13 ? -6 : 6) wheel:0];
 							[NSThread sleepForTimeInterval:0.03];
 						}
-						[engine tapMouseButton:1];
-						[engine typeString:@"hello"];
-						[engine sendConsumerUsage:0xE9]; /* volume up */
+						[strongEngine tapMouseButton:1];
+						[strongEngine typeString:@"hello"];
+						[strongEngine sendConsumerUsage:0xE9]; /* volume up */
 						[HIDEngine fileLog:@"TEST: demo finished"];
 					});
 				}

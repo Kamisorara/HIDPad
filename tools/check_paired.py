@@ -10,7 +10,7 @@ async def main():
         return
     di = ble.device_information
     print(f"name={di.name}  is_paired={di.pairing.is_paired}  can_pair={di.pairing.can_pair}  "
-          f"connection={di.connection_status}")
+          f"connection={ble.connection_status}")
 
 
 asyncio.run(main())
